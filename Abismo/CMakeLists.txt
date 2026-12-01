@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(InversoAbismo VERSION 0.22.0 LANGUAGES C CXX)
+project(InversoAbismo VERSION 0.23.0 LANGUAGES C CXX)
 # MSVC has no M_PI without this
 if(MSVC)
  add_compile_definitions(_USE_MATH_DEFINES)
@@ -24,9 +24,10 @@ add_executable(chain_dsp Tests/test_chain_dsp.cpp)
 add_executable(chain_engine Tests/test_chain_engine.cpp)
 add_executable(capture_dsp Tests/test_capture.cpp)
 add_executable(capture_fx Tests/test_capture_fx.cpp)
+add_executable(forge_engine Tests/test_forge.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(capture_dsp PRIVATE Threads::Threads)
-foreach(t IN ITEMS abismo_engine abismo_presets abismo_stress abismo_sampler abismo_drums relicario_engine enki_engine furnace_engine clear_engine tide_engine neon_engine halo_engine chain_dsp chain_engine capture_dsp capture_fx)
+foreach(t IN ITEMS abismo_engine abismo_presets abismo_stress abismo_sampler abismo_drums relicario_engine enki_engine furnace_engine clear_engine tide_engine neon_engine halo_engine chain_dsp chain_engine capture_dsp capture_fx forge_engine)
  target_compile_features(${t} PRIVATE cxx_std_17)
  if(MSVC)
   target_compile_options(${t} PRIVATE /W4)
@@ -50,6 +51,7 @@ add_test(NAME chain_dsp COMMAND chain_dsp)
 add_test(NAME chain_engine COMMAND chain_engine)
 add_test(NAME capture_dsp COMMAND capture_dsp)
 add_test(NAME capture_fx COMMAND capture_fx)
+add_test(NAME forge_engine COMMAND forge_engine)
 target_compile_definitions(abismo_drums PRIVATE ABISMO_DRUMS_LIBRARY="${CMAKE_CURRENT_SOURCE_DIR}/Library/drums.bin")
 target_compile_definitions(enki_engine PRIVATE ABISMO_DRUMS_LIBRARY="${CMAKE_CURRENT_SOURCE_DIR}/Library/drums.bin")
 if(INVERSO_DSP_TESTS_ONLY)
@@ -592,6 +594,45 @@ target_link_libraries(InversoCaptureHostSmoke PRIVATE
  juce::juce_recommended_warning_flags)
 add_test(NAME capture_host_smoke COMMAND InversoCaptureHostSmoke)
 
+# INVERSO FORGE: a kick, a snare and an open/closed hi-hat that you build from scratch (and a generator that draws them).
+set(FORGE_SOURCES
+ Source/ForgeProcessor.cpp Source/ForgeProcessor.h
+ Source/ForgeEditor.cpp Source/ForgeEditor.h
+ Source/AbismoUI.cpp Source/AbismoUI.h Source/SoftUI.cpp Source/SoftUI.h
+ Source/DSP/ForgeParams.h Source/DSP/ForgeEngine.h Source/DSP/ForgeGenerator.h Source/DSP/ForgeLevel.h Source/DSP/ForgeRender.h)
+juce_add_plugin(InversoForge
+ COMPANY_NAME "Inverso Studios"
+ BUNDLE_ID "net.inversostudios.forge"
+ PLUGIN_MANUFACTURER_CODE InvS
+ PLUGIN_CODE IvFg
+ PRODUCT_NAME "INVERSO FORGE"
+ FORMATS VST3
+ VST3_CATEGORIES Instrument Synth
+ IS_SYNTH TRUE
+ NEEDS_MIDI_INPUT TRUE
+ NEEDS_MIDI_OUTPUT FALSE
+ IS_MIDI_EFFECT FALSE
+ EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+ COPY_PLUGIN_AFTER_BUILD FALSE)
+juce_generate_juce_header(InversoForge)
+target_sources(InversoForge PRIVATE ${FORGE_SOURCES})
+target_compile_definitions(InversoForge PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(InversoForge PRIVATE
+ AbismoFonts
+ juce::juce_audio_utils juce::juce_dsp
+ juce::juce_recommended_config_flags
+ juce::juce_recommended_warning_flags
+ $<$<BOOL:${INVERSO_LTO}>:juce::juce_recommended_lto_flags>)
+juce_add_console_app(InversoForgeHostSmoke PRODUCT_NAME "INVERSO Forge Host Smoke")
+juce_generate_juce_header(InversoForgeHostSmoke)
+target_sources(InversoForgeHostSmoke PRIVATE Tests/test_forge_host.cpp ${FORGE_SOURCES})
+target_compile_definitions(InversoForgeHostSmoke PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(InversoForgeHostSmoke PRIVATE
+ AbismoFonts
+ juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags
+ juce::juce_recommended_warning_flags)
+add_test(NAME forge_host_smoke COMMAND InversoForgeHostSmoke)
+
 # The built VST3 bundles, hosted as a DAW hosts them, through every check in
 # Tests/test_vst3_conformance.cpp (state, programs, rates, block sizes, fuzz, threads, editor).
 juce_add_console_app(InversoVst3Conformance PRODUCT_NAME "INVERSO VST3 Conformance")
@@ -604,7 +645,7 @@ foreach(plugin IN ITEMS "InversoAbismo|INVERSO ABISMO" "InversoAbismoSampler|INV
                        "InversoNeon|INVERSO NEON" "InversoHalo|INVERSO HALO"
                        "InversoMaster|INVERSO MASTER" "InversoKick|INVERSO KICK" "InversoSnare|INVERSO SNARE" "InversoToms|INVERSO TOMS"
                        "InversoHats|INVERSO HATS" "InversoCymbals|INVERSO CYMBALS" "InversoOverheads|INVERSO OVERHEADS"
-                       "InversoCapture|INVERSO CAPTURE")
+                       "InversoCapture|INVERSO CAPTURE" "InversoForge|INVERSO FORGE")
  string(REPLACE "|" ";" parts "${plugin}")
  list(GET parts 0 target)
  list(GET parts 1 name)

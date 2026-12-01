@@ -17,7 +17,7 @@ jobs:
         InversoRelicario:INVERSO_RELICARIO InversoEnki:INVERSO_ENKI InversoClear:INVERSO_CLEAR InversoTide:INVERSO_TIDE
         InversoNeon:INVERSO_NEON InversoHalo:INVERSO_HALO InversoMaster:INVERSO_MASTER InversoKick:INVERSO_KICK
         InversoSnare:INVERSO_SNARE InversoToms:INVERSO_TOMS InversoHats:INVERSO_HATS InversoCymbals:INVERSO_CYMBALS
-        InversoOverheads:INVERSO_OVERHEADS InversoCapture:INVERSO_CAPTURE
+        InversoOverheads:INVERSO_OVERHEADS InversoCapture:INVERSO_CAPTURE InversoForge:INVERSO_FORGE
     steps:
       - name: Checkout INVERSO repository
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           for p in $PLUGINS; do targets="$targets ${p%%:*}_VST3"; done
           cmake --build Abismo/build-mac --config Release -j"$(sysctl -n hw.ncpu)" --target $targets InversoVst3Conformance \
             abismo_engine abismo_presets abismo_stress abismo_sampler abismo_drums relicario_engine enki_engine furnace_engine \
-            clear_engine tide_engine neon_engine halo_engine chain_dsp chain_engine capture_dsp capture_fx
+            clear_engine tide_engine neon_engine halo_engine chain_dsp chain_engine capture_dsp capture_fx forge_engine
       - name: "Sign every bundle (ad hoc, which Apple Silicon needs to load them)"
         run: |
           for p in $PLUGINS; do
