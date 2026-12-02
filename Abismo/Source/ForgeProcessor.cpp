@@ -55,7 +55,10 @@ void InversoForgeProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::M
   if (at>position) { engine.render(left+position,right+position,at-position); position=at; }
   const auto m=metadata.getMessage();
   midiLearn.handle(m);
-  if (m.isNoteOn()) engine.noteOn(m.getNoteNumber(),m.getFloatVelocity());
+  if (m.isNoteOn()) {
+   if (const int lv=learnVoice.load(); lv>=0) { learnedNote.store(m.getNoteNumber()|(lv<<8)); learnVoice.store(-1); }
+   else engine.noteOn(m.getNoteNumber(),m.getFloatVelocity());
+  }
   else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allSoundOff();
  }
  if (position<samples) engine.render(left+position,right+position,samples-position);
@@ -115,6 +118,20 @@ void InversoForgeProcessor::setStateInformation(const void* data,int size) {
   midiLearn.load(state);
   history.clear(); historyAt=-1;
  }
+}
+
+void InversoForgeProcessor::flushLearn() {
+ const int got=learnedNote.exchange(-1);
+ if (got<0) return;
+ const int voice=got>>8, note=got&127;
+ static const int params[4]={P::KickNote,P::SnareNote,P::ClosedNote,P::OpenNote};
+ if (voice<0 || voice>3) return;
+ if (auto* param=apvts.getParameter(specs()[static_cast<std::size_t>(params[voice])].id)) {
+  param->beginChangeGesture();
+  param->setValueNotifyingHost(param->convertTo0to1(static_cast<float>(note)));
+  param->endChangeGesture();
+ }
+ auditionRequest.fetch_or(1<<voice);   // you hear which sound the note now plays
 }
 
 // ---- the generator

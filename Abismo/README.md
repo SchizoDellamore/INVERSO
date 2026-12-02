@@ -1,4 +1,4 @@
-# INVERSO ABISMO v0.23.0: instrumentos de tensão para trilha (VST3i)
+# INVERSO ABISMO v0.23.1: instrumentos de tensão para trilha (VST3i)
 
 Este pacote instala quatro instrumentos VST3 para Windows x64:
 - **INVERSO ABISMO**: sintetizador (descrito logo abaixo).
@@ -199,6 +199,7 @@ Um gerador de bateria eletrônica: kick, snare e hi-hat (fechado e aberto) que v
 - **Snare**: PITCH, DROP e DROP TIME (a queda de pitch), BODY e BODY DECAY, OVERTONE com RATIO (um segundo oscilador), NOISE com NOISE DECAY, COLOUR (passa-altas), NARROW e SNAP, DRIVE e TONE.
 - **Hi-hat**: seis osciladores quadrados com as razões do 808 (PITCH é o mais grave), misturados com ruído (METAL), passa-altas, banda (BAND e NARROW), CLOSED e OPEN (duração), SHAPE (do decay liso ao gated) e RING (uma cauda mais lenta), DRIVE e TONE.
 - **Gerador**: GENERATE ALL sorteia kick, snare e hats novos, cada um no estilo escolhido (KICK STYLE, SNARE STYLE, HAT STYLE); KICK, SNARE e HATS sorteiam só aquela voz. Só os parâmetros que moldam o som mudam (nunca nível, pan nem ajustes globais), e cada som novo é nivelado pela medição (loudness K-weighted de um golpe) para entrar no mesmo volume dos outros. LOCK guarda uma voz. MUTATE move o que você tem (a distância é o botão MUTATE). BACK e FORWARD guardam tudo o que saiu. Cada GENERATE e MUTATE toca o resultado. VARIATION faz cada golpe sair um pouco diferente.
+- **Notas MIDI** (0.23.1): por padrão as da bateria GM (C1 kick, D1 snare, F#1 chimbal fechado, A#1 chimbal aberto; os vizinhos 35, 37, 40 e 44 também tocam). No módulo MIDI NOTES você escolhe qualquer nota para cada som, ou clica no botão do som (KICK, SNARE, CLOSED, OPEN) e toca a tecla desejada. Os kits não mudam as notas. A numeração segue a do Cubase (C3 = nota 60).
 - **Kits** (14, de Classic/808 Box a Tonal/Tom Machine), favoritos (a estrela), SAVE para os seus e MIDI learn em qualquer botão (botão direito).
 - **EXPORT WAV** escreve Kick, Snare, Hat closed e Hat open em WAV de 24 bits em `Documentos/INVERSO/FORGE/Exports/<data e hora>` e abre a pasta, para usar o som em outro sampler.
 - Testes: cada voz soa, termina e fica abaixo de 0 dBFS; o kick fica no pitch pedido e cai da varredura até ele; o chimbal fechado corta o aberto; velocity e variation; repetir uma voz não estala; os 14 kits e 288 sons gerados (todo estilo, várias sementes) soam e ficam na faixa; o nível de cada voz de cada kit; 44,1 a 192 kHz; uma tempestade de parâmetros. `Tools/calibrate_forge_presets.py` mede e grava os níveis dos kits.

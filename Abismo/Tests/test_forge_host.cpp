@@ -69,6 +69,22 @@ int main(){
  for(int i=0;i<40;++i) blockRms(p,2048);
  verify(p.voicesSounding.load()==0,"a hit must end");
 
+ // MIDI note learn: arm the snare, play a key, and that key plays the snare
+ {
+  p.prepareToPlay(48000,256);
+  p.selectProgram(0);
+  p.startLearn(1);
+  verify(p.learning()==1,"learn not armed");
+  verify(play(p,48000,256,61)<1e-6f,"the learning note must not sound");
+  p.flushLearn();
+  verify(p.learning()<0,"learn must end with the note");
+  verify(std::abs(get(p,"NOTE_SNARE")-61.f)<.01f,"the snare did not take the learned note");
+  verify(play(p,48000,256,61)>1e-4f,"the learned note must play the snare");
+  param(p,"NOTE_KICK",60.f);
+  verify(play(p,48000,256,60)>1e-4f,"a note set by hand must play");
+  param(p,"NOTE_KICK",36.f); param(p,"NOTE_SNARE",38.f);
+  p.flushLearn();
+ }
  // GENERATE: new sounds, the locked voice kept, levels on target, one step back returns the old sound
  {
   p.selectProgram(0);

@@ -21,6 +21,7 @@ private:
  std::vector<std::unique_ptr<soft::Module>> modules;
  std::unique_ptr<soft::Master> master;
  juce::TextButton playKick{"PLAY"}, playSnare{"PLAY"}, playClosed{"CLOSED"}, playOpen{"OPEN"};
+ juce::TextButton learnKick{"KICK"}, learnSnare{"SNARE"}, learnClosed{"CLOSED"}, learnOpen{"OPEN"};
  juce::TextButton generateAll{"GENERATE ALL"}, generateKick{"KICK"}, generateSnare{"SNARE"}, generateHat{"HATS"};
  juce::TextButton mutateAll{"MUTATE ALL"}, back{"BACK"}, forward{"FORWARD"}, exportButton{"EXPORT WAV"};
  inverso_abismo::forge::Values shown{};

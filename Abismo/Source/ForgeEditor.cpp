@@ -16,7 +16,8 @@ const char* const* shortNames() {
   "PITCH", "SWEEP", "SWEEP TIME", "BODY", "DECAY", "PUNCH", "CLICK", "CLICK TONE", "DRIVE TYPE", "DRIVE", "TONE", "LEVEL", "PAN",
   "PITCH", "DROP", "DROP TIME", "BODY", "BODY DECAY", "OVERTONE", "RATIO", "NOISE", "NOISE DECAY", "COLOUR", "NARROW", "SNAP", "DRIVE TYPE", "DRIVE", "TONE", "LEVEL", "PAN",
   "PITCH", "METAL", "BAND", "NARROW", "HIGH-PASS", "CLOSED", "OPEN", "SHAPE", "RING", "DRIVE", "TONE", "CLOSED LVL", "OPEN LVL", "PAN", "CHOKE",
-  "KICK STYLE", "SNARE STYLE", "HAT STYLE", "LOCK KICK", "LOCK SNARE", "LOCK HAT", "MUTATE"};
+  "KICK STYLE", "SNARE STYLE", "HAT STYLE", "LOCK KICK", "LOCK SNARE", "LOCK HAT", "MUTATE",
+  "KICK", "SNARE", "CLOSED HAT", "OPEN HAT"};
  static_assert(sizeof(names) / sizeof(names[0]) == P::Count, "one short name per parameter");
  return names;
 }
@@ -97,6 +98,7 @@ InversoForgeEditor::InversoForgeEditor(InversoForgeProcessor& p) : AudioProcesso
                             {"Decay", {P::HClosedDecay, P::HOpenDecay, P::HShape, P::HRing, P::HChoke}, {P::HClosedDecay}},
                             {"Drive", {P::HDrive, P::HTone, P::HClosedLevel, P::HOpenLevel, P::HPan}, {P::HDrive}}}, 150, {});
  add("GENERATOR", genColour, {{"Draw", {P::GenKickStyle, P::GenSnareStyle, P::GenHatStyle, P::LockKick, P::LockSnare, P::LockHat, P::MutateAmount, P::Variation}, {P::MutateAmount}}}, 0, {});
+ add("MIDI NOTES", genColour.interpolatedWith(hatColour, .5f), {{"Notes", {P::KickNote, P::SnareNote, P::ClosedNote, P::OpenNote}}}, 0, {});
  master = std::make_unique<soft::Master>(processor.apvts, specs()[P::Output], &specs()[P::VelSens], juce::String("VELOCITY"), c::ink);
  body.addAndMakeVisible(*master);
 
@@ -106,6 +108,16 @@ InversoForgeEditor::InversoForgeEditor(InversoForgeProcessor& p) : AudioProcesso
   b.onClick = [this, voice] { processor.audition(voice); };
   m.addHeaderComponent(b, width);
  };
+ {
+  juce::TextButton* learn[4] = {&learnKick, &learnSnare, &learnClosed, &learnOpen};
+  for (int voice = 3; voice >= 0; --voice) {   // (header buttons are placed from the right)
+   auto* b = learn[voice];
+   b->setTooltip("LEARN: press this, then play the key you want for this sound");
+   b->setClickingTogglesState(false);
+   b->onClick = [this, voice] { processor.startLearn(voice); };
+   modules[4]->addHeaderComponent(*b, voice == 2 ? 62 : 52);
+  }
+ }
  setupPlay(playKick, 0, *modules[0], 52, "Plays the kick once");
  setupPlay(playSnare, 1, *modules[1], 52, "Plays the snare once");
  setupPlay(playOpen, 3, *modules[2], 54, "Plays the open hat once");
@@ -184,6 +196,16 @@ void InversoForgeEditor::redraw(bool force) {
 
 void InversoForgeEditor::timerCallback() {
  presets.refresh();
+ processor.flushLearn();
+ {
+  const int learning = processor.learning();
+  juce::TextButton* learn[4] = {&learnKick, &learnSnare, &learnClosed, &learnOpen};
+  static const char* names[4] = {"KICK", "SNARE", "CLOSED", "OPEN"};
+  for (int voice = 0; voice < 4; ++voice) {
+   const juce::String text = learning == voice ? juce::String("PLAY A KEY") : juce::String(names[voice]);
+   if (learn[voice]->getButtonText() != text) learn[voice]->setButtonText(text);
+  }
+ }
  redraw(false);
  back.setEnabled(processor.canGoBack());
  forward.setEnabled(processor.canGoForward());
@@ -201,7 +223,8 @@ void InversoForgeEditor::resized() {
  m[0]->setBounds(x0, y0, 480, topH);
  m[1]->setBounds(x0 + 480, y0, 480, topH);
  m[2]->setBounds(x0 + 960, y0, 480, topH);
- m[3]->setBounds(x0, bottomY, 1000, bottomH);
+ m[3]->setBounds(x0, bottomY, 640, bottomH);
+ m[4]->setBounds(x0 + 650, bottomY, 350, bottomH);
  // the buttons of the generator: two rows beside its settings
  const int bx = x0 + 1010, bw = (mainW - 1010) / 4 - 6, bh = (bottomH - 14) / 2 - 4;
  juce::TextButton* row1[4] = {&generateAll, &generateKick, &generateSnare, &generateHat};

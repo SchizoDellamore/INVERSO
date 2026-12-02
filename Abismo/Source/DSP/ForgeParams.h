@@ -25,11 +25,14 @@ enum : int {
  HClosedLevel, HOpenLevel, HPan, HChoke,
  // the generator's own settings (the style of each voice, which voices are locked, how far MUTATE goes)
  GenKickStyle, GenSnareStyle, GenHatStyle, LockKick, LockSnare, LockHat, MutateAmount,
+ // the MIDI notes that play the four sounds (a kit never changes them)
+ KickNote, SnareNote, ClosedNote, OpenNote,
  Count
 };
 }
 
-// General MIDI drum notes: kick 36 (and 35), snare 38 (and 40, 37), closed hat 42 (and 44), open hat 46.
+// General MIDI drum notes are the default: kick 36 (and 35), snare 38 (and 37, 40), closed hat 42 (and 44), open hat 46.
+// The four notes can be set (NOTE_KICK and the others); the GM neighbours keep playing the same sounds.
 constexpr int kickNote = 36, snareNote = 38, closedNote = 42, openNote = 46;
 
 inline const std::array<ParamSpec, P::Count>& specs() {
@@ -96,6 +99,10 @@ inline const std::array<ParamSpec, P::Count>& specs() {
   at(LockSnare, {"LOCK_SNARE","Keep the snare when generating",0,1,0,0,1,Kind::Bool,nullptr,""});
   at(LockHat, {"LOCK_HAT","Keep the hats when generating",0,1,0,0,1,Kind::Bool,nullptr,""});
   at(MutateAmount, {"MUTATE_AMOUNT","How far MUTATE moves a sound",0,100,25,0,.01f,Kind::Float,nullptr,"%"});
+  at(KickNote, {"NOTE_KICK","MIDI note of the kick",0,127,36,0,1,Kind::Int,nullptr,""});
+  at(SnareNote, {"NOTE_SNARE","MIDI note of the snare",0,127,38,0,1,Kind::Int,nullptr,""});
+  at(ClosedNote, {"NOTE_CLOSED","MIDI note of the closed hat",0,127,42,0,1,Kind::Int,nullptr,""});
+  at(OpenNote, {"NOTE_OPEN","MIDI note of the open hat",0,127,46,0,1,Kind::Int,nullptr,""});
   return t;
  }();
  return table;

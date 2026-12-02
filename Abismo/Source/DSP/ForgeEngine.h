@@ -294,11 +294,15 @@ public:
  const Values& current() const { return values; }
  void noteOn(int note, float velocity) {
   if (velocity <= 0.f) return;
+  // the notes you set first, then the General MIDI neighbours (35 kick; 37, 40 snare; 44 closed hat)
+  using namespace P;
+  const int mine[4] = {static_cast<int>(std::lround(values[KickNote])), static_cast<int>(std::lround(values[SnareNote])),
+                       static_cast<int>(std::lround(values[ClosedNote])), static_cast<int>(std::lround(values[OpenNote]))};
+  for (int voice = 0; voice < 4; ++voice) if (note == mine[voice]) { trigger(voice, velocity); return; }
   switch (note) {
-   case 35: case 36: trigger(0, velocity); break;
-   case 37: case 38: case 40: trigger(1, velocity); break;
-   case 42: case 44: trigger(2, velocity); break;
-   case 46: trigger(3, velocity); break;
+   case 35: trigger(0, velocity); break;
+   case 37: case 40: trigger(1, velocity); break;
+   case 44: trigger(2, velocity); break;
    default: break;
   }
  }

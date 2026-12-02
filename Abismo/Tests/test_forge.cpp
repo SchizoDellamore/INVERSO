@@ -63,6 +63,22 @@ int main() {
   verify(early > 2.5 * late && std::abs(late - 60.0) < 3.0, "the kick must fall from its sweep to its pitch");
  }
 
+ // 2b. the notes: the General MIDI ones by default, and any you set (the neighbours keep playing)
+ {
+  auto v = F::defaults();
+  auto plays = [&](const F::Values& vv, int note) { F::Engine e; e.setValues(vv); e.prepare(sr); e.noteOn(note, 1.f); return e.activeVoices() > 0; };
+  verify(plays(v, 36) && plays(v, 38) && plays(v, 42) && plays(v, 46) && plays(v, 35) && plays(v, 40) && plays(v, 44), "the General MIDI notes must play");
+  verify(!plays(v, 60) && !plays(v, 39) && !plays(v, 0), "a note that is not mapped must be silent");
+  v[KickNote] = 60; v[SnareNote] = 62; v[ClosedNote] = 64; v[OpenNote] = 65;
+  verify(plays(v, 60) && plays(v, 62) && plays(v, 64) && plays(v, 65), "the notes that were set must play");
+  F::Engine e; e.setValues(v); e.prepare(sr); e.noteOn(62, 1.f);
+  const auto s = play(e, sr / 4);
+  F::Engine k; k.setValues(v); k.prepare(sr); k.noteOn(60, 1.f);
+  const auto kk = play(k, sr / 4);
+  verify(test::rms(s.l) > 1e-3f && test::rms(kk.l) > 1e-3f, "the set notes must sound");
+  std::puts("MIDI notes: pass");
+ }
+
  // 3. the closed hat cuts the open one (and only when asked)
  {
   auto v = F::defaults();
