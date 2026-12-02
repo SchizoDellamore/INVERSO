@@ -79,6 +79,17 @@ int main() {
   std::puts("MIDI notes: pass");
  }
 
+ // 2c. an engine for one piece plays only its own voices
+ {
+  F::Engine e; e.setValues(F::defaults()); e.prepare(sr); e.setVoices(F::voiceMask(F::Piece::Snare));
+  e.noteOn(36, 1.f); e.noteOn(42, 1.f); e.noteOn(46, 1.f); e.trigger(0, 1.f); e.trigger(3, 1.f);
+  verify(e.activeVoices() == 0, "a snare engine must not play the other voices");
+  e.noteOn(38, 1.f);
+  verify(e.activeVoices() == 1, "a snare engine must play the snare");
+  verify(F::layout(F::Piece::Kick).specs.size() < F::specs().size() && F::layout(F::Piece::Hats).local[static_cast<std::size_t>(F::P::HTune)] >= 0 && F::layout(F::Piece::Hats).local[static_cast<std::size_t>(F::P::KTune)] < 0, "each piece has its own parameters");
+  std::puts("one engine per piece: pass");
+ }
+
  // 3. the closed hat cuts the open one (and only when asked)
  {
   auto v = F::defaults();

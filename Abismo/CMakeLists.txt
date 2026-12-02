@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(InversoAbismo VERSION 0.23.1 LANGUAGES C CXX)
+project(InversoAbismo VERSION 0.24.0 LANGUAGES C CXX)
 # MSVC has no M_PI without this
 if(MSVC)
  add_compile_definitions(_USE_MATH_DEFINES)
@@ -594,44 +594,55 @@ target_link_libraries(InversoCaptureHostSmoke PRIVATE
  juce::juce_recommended_warning_flags)
 add_test(NAME capture_host_smoke COMMAND InversoCaptureHostSmoke)
 
-# INVERSO FORGE: a kick, a snare and an open/closed hi-hat that you build from scratch (and a generator that draws them).
+# INVERSO FORGE KICK, SNARE and HATS: one plugin for each piece of a drum kit that you build from scratch, with a generator
+# that draws new sounds. The same sources, each compiled for its piece (INVERSO_FORGE_PIECE: 0 kick, 1 snare, 2 hats).
 set(FORGE_SOURCES
  Source/ForgeProcessor.cpp Source/ForgeProcessor.h
  Source/ForgeEditor.cpp Source/ForgeEditor.h
  Source/AbismoUI.cpp Source/AbismoUI.h Source/SoftUI.cpp Source/SoftUI.h
  Source/DSP/ForgeParams.h Source/DSP/ForgeEngine.h Source/DSP/ForgeGenerator.h Source/DSP/ForgeLevel.h Source/DSP/ForgeRender.h)
-juce_add_plugin(InversoForge
- COMPANY_NAME "Inverso Studios"
- BUNDLE_ID "net.inversostudios.forge"
- PLUGIN_MANUFACTURER_CODE InvS
- PLUGIN_CODE IvFg
- PRODUCT_NAME "INVERSO FORGE"
- FORMATS VST3
- VST3_CATEGORIES Instrument Synth
- IS_SYNTH TRUE
- NEEDS_MIDI_INPUT TRUE
- NEEDS_MIDI_OUTPUT FALSE
- IS_MIDI_EFFECT FALSE
- EDITOR_WANTS_KEYBOARD_FOCUS FALSE
- COPY_PLUGIN_AFTER_BUILD FALSE)
-juce_generate_juce_header(InversoForge)
-target_sources(InversoForge PRIVATE ${FORGE_SOURCES})
-target_compile_definitions(InversoForge PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(InversoForge PRIVATE
- AbismoFonts
- juce::juce_audio_utils juce::juce_dsp
- juce::juce_recommended_config_flags
- juce::juce_recommended_warning_flags
- $<$<BOOL:${INVERSO_LTO}>:juce::juce_recommended_lto_flags>)
-juce_add_console_app(InversoForgeHostSmoke PRODUCT_NAME "INVERSO Forge Host Smoke")
-juce_generate_juce_header(InversoForgeHostSmoke)
-target_sources(InversoForgeHostSmoke PRIVATE Tests/test_forge_host.cpp ${FORGE_SOURCES})
-target_compile_definitions(InversoForgeHostSmoke PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(InversoForgeHostSmoke PRIVATE
- AbismoFonts
- juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags
- juce::juce_recommended_warning_flags)
-add_test(NAME forge_host_smoke COMMAND InversoForgeHostSmoke)
+foreach(forge IN ITEMS "Kick|KICK|IvFk|0" "Snare|SNARE|IvFs|1" "Hats|HATS|IvFh|2")
+ string(REPLACE "|" ";" parts "${forge}")
+ list(GET parts 0 camel)
+ list(GET parts 1 upper)
+ list(GET parts 2 code)
+ list(GET parts 3 piece)
+ string(TOLOWER "${camel}" lower)
+ set(target InversoForge${camel})
+ juce_add_plugin(${target}
+  COMPANY_NAME "Inverso Studios"
+  BUNDLE_ID "net.inversostudios.forge${lower}"
+  PLUGIN_MANUFACTURER_CODE InvS
+  PLUGIN_CODE ${code}
+  PRODUCT_NAME "INVERSO FORGE ${upper}"
+  FORMATS VST3
+  VST3_CATEGORIES Instrument Synth
+  IS_SYNTH TRUE
+  NEEDS_MIDI_INPUT TRUE
+  NEEDS_MIDI_OUTPUT FALSE
+  IS_MIDI_EFFECT FALSE
+  EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+ juce_generate_juce_header(${target})
+ target_sources(${target} PRIVATE ${FORGE_SOURCES})
+ target_compile_definitions(${target} PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 INVERSO_FORGE_PIECE=${piece})
+ target_link_libraries(${target} PRIVATE
+  AbismoFonts
+  juce::juce_audio_utils juce::juce_dsp
+  juce::juce_recommended_config_flags
+  juce::juce_recommended_warning_flags
+  $<$<BOOL:${INVERSO_LTO}>:juce::juce_recommended_lto_flags>)
+ set(smoke ${target}HostSmoke)
+ juce_add_console_app(${smoke} PRODUCT_NAME "INVERSO Forge ${camel} Host Smoke")
+ juce_generate_juce_header(${smoke})
+ target_sources(${smoke} PRIVATE Tests/test_forge_host.cpp ${FORGE_SOURCES})
+ target_compile_definitions(${smoke} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 INVERSO_FORGE_PIECE=${piece})
+ target_link_libraries(${smoke} PRIVATE
+  AbismoFonts
+  juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags
+  juce::juce_recommended_warning_flags)
+ add_test(NAME forge_${lower}_host_smoke COMMAND ${smoke})
+endforeach()
 
 # The built VST3 bundles, hosted as a DAW hosts them, through every check in
 # Tests/test_vst3_conformance.cpp (state, programs, rates, block sizes, fuzz, threads, editor).
@@ -645,7 +656,7 @@ foreach(plugin IN ITEMS "InversoAbismo|INVERSO ABISMO" "InversoAbismoSampler|INV
                        "InversoNeon|INVERSO NEON" "InversoHalo|INVERSO HALO"
                        "InversoMaster|INVERSO MASTER" "InversoKick|INVERSO KICK" "InversoSnare|INVERSO SNARE" "InversoToms|INVERSO TOMS"
                        "InversoHats|INVERSO HATS" "InversoCymbals|INVERSO CYMBALS" "InversoOverheads|INVERSO OVERHEADS"
-                       "InversoCapture|INVERSO CAPTURE" "InversoForge|INVERSO FORGE")
+                       "InversoCapture|INVERSO CAPTURE" "InversoForgeKick|INVERSO FORGE KICK" "InversoForgeSnare|INVERSO FORGE SNARE" "InversoForgeHats|INVERSO FORGE HATS")
  string(REPLACE "|" ";" parts "${plugin}")
  list(GET parts 0 target)
  list(GET parts 1 name)

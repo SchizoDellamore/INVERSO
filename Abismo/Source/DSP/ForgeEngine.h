@@ -287,6 +287,8 @@ public:
   outSmooth = outGain;
   allSoundOff();
  }
+ // Which voices this engine plays (bit mask: 1 kick, 2 snare, 4 closed hat, 8 open hat): a plugin for one piece plays only its own.
+ void setVoices(int mask) { voices = mask; }
  void setValues(const Values& v) {
   values = v;
   outGain = detail::dbToGain(v[P::Output]);
@@ -310,6 +312,7 @@ public:
  // 0 kick, 1 snare, 2 closed hat, 3 open hat (also called by the plugin's own audition buttons)
  void trigger(int voice, float velocity) {
   using namespace P;
+  if (!(voices & (1 << voice))) return;
   velocity = std::clamp(velocity, .01f, 1.f);
   switch (voice) {
    case 0: { auto& next = kicks[kickAt ^ 1]; kicks[kickAt].fadeOut(sr); kickAt ^= 1; next.start(values, velocity, sr, rng); break; }
@@ -366,6 +369,7 @@ public:
  }
 private:
  Values values = defaults();
+ int voices = 15;
  double sr = 48000, smooth = .001, outGain = .7, outSmooth = .7;
  detail::Rng rng;
  std::array<Kick, 2> kicks;

@@ -18,12 +18,11 @@ private:
  soft::Look look;
  soft::Body body;
  soft::PresetBar presets;
- std::vector<std::unique_ptr<soft::Module>> modules;
+ std::vector<std::unique_ptr<soft::Module>> modules;   // the piece, its generator, its MIDI notes
  std::unique_ptr<soft::Master> master;
- juce::TextButton playKick{"PLAY"}, playSnare{"PLAY"}, playClosed{"CLOSED"}, playOpen{"OPEN"};
- juce::TextButton learnKick{"KICK"}, learnSnare{"SNARE"}, learnClosed{"CLOSED"}, learnOpen{"OPEN"};
- juce::TextButton generateAll{"GENERATE ALL"}, generateKick{"KICK"}, generateSnare{"SNARE"}, generateHat{"HATS"};
- juce::TextButton mutateAll{"MUTATE ALL"}, back{"BACK"}, forward{"FORWARD"}, exportButton{"EXPORT WAV"};
+ juce::TextButton playButton{"PLAY"}, playClosed{"CLOSED"}, playOpen{"OPEN"};
+ std::array<juce::TextButton,4> learn;   // LEARN for each voice of the piece
+ juce::TextButton generateButton{"GENERATE"}, mutateButton{"MUTATE"}, back{"BACK"}, forward{"FORWARD"}, exportButton{"EXPORT WAV"};
  inverso_abismo::forge::Values shown{};
  std::array<inverso_abismo::forge::Hit,4> pictures;
  bool picturesValid=false;

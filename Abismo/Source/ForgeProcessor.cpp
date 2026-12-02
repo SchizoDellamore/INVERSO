@@ -9,24 +9,26 @@
 using namespace inverso_abismo::forge;
 
 juce::AudioProcessorValueTreeState::ParameterLayout InversoForgeProcessor::makeParameters() {
- return abismo_ui::makeLayout(specs().data(),P::Count);
+ return abismo_ui::makeLayout(layout().specs.data(),static_cast<int>(layout().specs.size()));
 }
 
 InversoForgeProcessor::InversoForgeProcessor()
  : AudioProcessor(BusesProperties().withOutput("Output",juce::AudioChannelSet::stereo(),true)),
    apvts(*this,nullptr,"PARAMETERS",makeParameters()) {
- for (std::size_t i=0;i<raw.size();++i) raw[i]=apvts.getRawParameterValue(specs()[i].id);
+ raw.resize(layout().specs.size());
+ for (std::size_t i=0;i<raw.size();++i) raw[i]=apvts.getRawParameterValue(layout().specs[i].id);
+ engine.setVoices(voices);
  seedCounter=static_cast<std::uint32_t>(juce::Time::currentTimeMillis());
 }
 
-bool InversoForgeProcessor::isBusesLayoutSupported(const BusesLayout& layout) const {
- return layout.getMainOutputChannelSet()==juce::AudioChannelSet::stereo()
-     && layout.getMainInputChannelSet().isDisabled();
+bool InversoForgeProcessor::isBusesLayoutSupported(const BusesLayout& layoutOfBuses) const {
+ return layoutOfBuses.getMainOutputChannelSet()==juce::AudioChannelSet::stereo()
+     && layoutOfBuses.getMainInputChannelSet().isDisabled();
 }
 
 Values InversoForgeProcessor::currentValues() const {
- Values v{};
- for (std::size_t i=0;i<raw.size();++i) v[i]=raw[i]->load(std::memory_order_relaxed);
+ Values v=layout().defaults;
+ for (std::size_t i=0;i<raw.size();++i) v[static_cast<std::size_t>(layout().global[i])]=raw[i]->load(std::memory_order_relaxed);
  return v;
 }
 
@@ -69,20 +71,25 @@ void InversoForgeProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::M
  voicesSounding.store(engine.activeVoices(),std::memory_order_relaxed);
 }
 
-// ---- programs
+// ---- programs: the factory kits, each plugin taking its own piece of them
 int InversoForgeProcessor::getNumPrograms() { return static_cast<int>(presets().size()); }
 const juce::String InversoForgeProcessor::getProgramName(int index) {
  if (index<0 || index>=getNumPrograms()) return {};
  return juce::String::fromUTF8(presets()[static_cast<std::size_t>(index)].name);
 }
+// The parameters a kit sets (not the generator's own settings and not the notes).
+static bool inKit(int global) { return global<P::GenKickStyle; }
+
 // A program number from the host (re-sent on load or activation, possibly stale) is applied only while nothing
 // was edited since the last kit; the preset bar always applies.
 void InversoForgeProcessor::setCurrentProgram(int index) {
  if (index<0 || index>=getNumPrograms() || index==currentProgram) return;
  const auto expected=presetValues(static_cast<std::size_t>(currentProgram));
- for (std::size_t i=0;i<static_cast<std::size_t>(P::GenKickStyle);++i) {
-  const auto& spec=specs()[i];
-  if (std::abs(raw[i]->load()-expected[i])>(spec.max-spec.min)*1e-4f) return; // edited: keep it
+ for (std::size_t i=0;i<raw.size();++i) {
+  const int g=layout().global[i];
+  if (!inKit(g)) continue;
+  const auto& spec=layout().specs[i];
+  if (std::abs(raw[i]->load()-expected[static_cast<std::size_t>(g)])>(spec.max-spec.min)*1e-4f) return; // edited: keep it
  }
  selectProgram(index);
 }
@@ -90,10 +97,12 @@ void InversoForgeProcessor::selectProgram(int index) {
  if (index<0 || index>=getNumPrograms()) return;
  currentProgram=index;
  const auto values=presetValues(static_cast<std::size_t>(index));
- for (std::size_t i=0;i<static_cast<std::size_t>(P::GenKickStyle);++i) {   // (the generator's own settings are not part of a kit)
-  if (auto* param=apvts.getParameter(specs()[i].id)) {
+ for (std::size_t i=0;i<raw.size();++i) {
+  const int g=layout().global[i];
+  if (!inKit(g)) continue;
+  if (auto* param=apvts.getParameter(layout().specs[i].id)) {
    param->beginChangeGesture();
-   param->setValueNotifyingHost(param->convertTo0to1(values[i]));
+   param->setValueNotifyingHost(param->convertTo0to1(values[static_cast<std::size_t>(g)]));
    param->endChangeGesture();
   }
  }
@@ -125,7 +134,7 @@ void InversoForgeProcessor::flushLearn() {
  if (got<0) return;
  const int voice=got>>8, note=got&127;
  static const int params[4]={P::KickNote,P::SnareNote,P::ClosedNote,P::OpenNote};
- if (voice<0 || voice>3) return;
+ if (voice<0 || voice>3 || !(voices&(1<<voice))) return;
  if (auto* param=apvts.getParameter(specs()[static_cast<std::size_t>(params[voice])].id)) {
   param->beginChangeGesture();
   param->setValueNotifyingHost(param->convertTo0to1(static_cast<float>(note)));
@@ -136,8 +145,13 @@ void InversoForgeProcessor::flushLearn() {
 
 // ---- the generator
 namespace {
-// The parameters a voice owns: what its generator draws, plus its levels.
-std::vector<int> ownedParams(int voice) {
+// The voice that is played to hear this piece: the kick, the snare, the closed hat.
+constexpr int auditionBit = InversoForgeProcessor::piece == Piece::Kick ? 1 : InversoForgeProcessor::piece == Piece::Snare ? 2 : 4;
+// The generator voice of this piece (0 kick, 1 snare, 2 hats).
+constexpr int generatorVoice() { return static_cast<int>(InversoForgeProcessor::piece); }
+// Its parameters: what the generator draws, plus its levels.
+std::vector<int> ownedParams() {
+ const int voice=generatorVoice();
  auto p=gen::voiceParams(voice);
  if (voice==gen::KickVoice) p.push_back(P::KLevel);
  else if (voice==gen::SnareVoice) p.push_back(P::SLevel);
@@ -146,16 +160,13 @@ std::vector<int> ownedParams(int voice) {
 }
 }
 
-void InversoForgeProcessor::apply(const Values& v,int voices) {
- for (int voice=0;voice<3;++voice) {
-  if (!(voices&(1<<voice))) continue;
-  for (int p : ownedParams(voice))
-   if (auto* param=apvts.getParameter(specs()[static_cast<std::size_t>(p)].id)) {
-    param->beginChangeGesture();
-    param->setValueNotifyingHost(param->convertTo0to1(v[static_cast<std::size_t>(p)]));
-    param->endChangeGesture();
-   }
- }
+void InversoForgeProcessor::apply(const Values& v) {
+ for (int p : ownedParams())
+  if (auto* param=apvts.getParameter(specs()[static_cast<std::size_t>(p)].id)) {
+   param->beginChangeGesture();
+   param->setValueNotifyingHost(param->convertTo0to1(v[static_cast<std::size_t>(p)]));
+   param->endChangeGesture();
+  }
 }
 
 void InversoForgeProcessor::remember() {
@@ -165,61 +176,42 @@ void InversoForgeProcessor::remember() {
  historyAt=static_cast<int>(history.size())-1;
 }
 
-static int unlocked(const Values& v,int voices) {
- if (v[P::LockKick]>=.5f) voices&=~1;
- if (v[P::LockSnare]>=.5f) voices&=~2;
- if (v[P::LockHat]>=.5f) voices&=~4;
- return voices;
-}
-
-void InversoForgeProcessor::generate(int voices) {
+void InversoForgeProcessor::generate() {
  auto v=currentValues();
- voices=unlocked(v,voices);
- if (!voices) return;
  if (history.empty()) remember();   // the sound you had stays one step back
- int audition=0;
- for (int voice=0;voice<3;++voice) {
-  if (!(voices&(1<<voice))) continue;
-  const int style=juce::roundToInt(v[static_cast<std::size_t>(voice==0?P::GenKickStyle:voice==1?P::GenSnareStyle:P::GenHatStyle)]);
-  gen::generate(v,voice,style,++seedCounter*2654435761u+static_cast<std::uint32_t>(juce::Time::getMillisecondCounter()));
-  levelVoice(v,voice);
-  if (voice==2) levelVoice(v,3);
-  audition|=1<<voice;
- }
- apply(v,voices);
+ const int voice=generatorVoice();
+ const int styleParam=voice==0?P::GenKickStyle:voice==1?P::GenSnareStyle:P::GenHatStyle;
+ gen::generate(v,voice,juce::roundToInt(v[static_cast<std::size_t>(styleParam)]),++seedCounter*2654435761u+static_cast<std::uint32_t>(juce::Time::getMillisecondCounter()));
+ levelVoice(v,voice);
+ if (voice==2) levelVoice(v,3);
+ apply(v);
  remember();
- auditionRequest.fetch_or(audition);
+ auditionRequest.fetch_or(auditionBit);
 }
 
-void InversoForgeProcessor::mutate(int voices) {
+void InversoForgeProcessor::mutate() {
  auto v=currentValues();
- voices=unlocked(v,voices);
- if (!voices) return;
  if (history.empty()) remember();
- int audition=0;
- for (int voice=0;voice<3;++voice) {
-  if (!(voices&(1<<voice))) continue;
-  gen::mutate(v,voice,v[P::MutateAmount]*.01f,++seedCounter*40503u+static_cast<std::uint32_t>(juce::Time::getMillisecondCounter()));
-  levelVoice(v,voice);
-  if (voice==2) levelVoice(v,3);
-  audition|=1<<voice;
- }
- apply(v,voices);
+ const int voice=generatorVoice();
+ gen::mutate(v,voice,v[P::MutateAmount]*.01f,++seedCounter*40503u+static_cast<std::uint32_t>(juce::Time::getMillisecondCounter()));
+ levelVoice(v,voice);
+ if (voice==2) levelVoice(v,3);
+ apply(v);
  remember();
- auditionRequest.fetch_or(audition);
+ auditionRequest.fetch_or(auditionBit);
 }
 
 void InversoForgeProcessor::goBack() {
  if (!canGoBack()) return;
  --historyAt;
- apply(history[static_cast<std::size_t>(historyAt)],7);
- auditionRequest.fetch_or(7);
+ apply(history[static_cast<std::size_t>(historyAt)]);
+ auditionRequest.fetch_or(auditionBit);
 }
 void InversoForgeProcessor::goForward() {
  if (!canGoForward()) return;
  ++historyAt;
- apply(history[static_cast<std::size_t>(historyAt)],7);
- auditionRequest.fetch_or(7);
+ apply(history[static_cast<std::size_t>(historyAt)]);
+ auditionRequest.fetch_or(auditionBit);
 }
 
 juce::File InversoForgeProcessor::exportSounds(juce::File folder) {
@@ -231,6 +223,7 @@ juce::File InversoForgeProcessor::exportSounds(juce::File folder) {
  const double rate=getSampleRate()>0.0?getSampleRate():48000.0;
  const auto v=currentValues();
  for (int voice=0;voice<4;++voice) {
+  if (!(voices&(1<<voice))) continue;
   const auto hit=renderHit(v,voice,rate,voice==3?8.0:6.0,true);
   if (hit.l.size()<2) return {};
   const auto file=folder.getChildFile(juce::String(names[voice])+".wav");

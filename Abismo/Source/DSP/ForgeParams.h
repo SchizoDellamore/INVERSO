@@ -5,6 +5,7 @@
 #include "AbismoParams.h"
 #include <array>
 #include <cstddef>
+#include <vector>
 
 namespace inverso_abismo::forge {
 
@@ -177,6 +178,52 @@ inline Values presetValues(std::size_t index) {
   v[static_cast<std::size_t>(pv.param)] = pv.value;
  }
  return v;
+}
+
+// ---- one plugin for each piece: the same table, each plugin showing only its own parameters
+enum class Piece { Kick = 0, Snare = 1, Hats = 2 };
+constexpr int numPieces = 3;
+inline const char* pieceName(Piece p) { return p == Piece::Kick ? "KICK" : p == Piece::Snare ? "SNARE" : "HATS"; }
+// Voice numbers of the engine (0 kick, 1 snare, 2 closed hat, 3 open hat) that a piece plays, as a bit mask.
+inline int voiceMask(Piece p) { return p == Piece::Kick ? 1 : p == Piece::Snare ? 2 : 12; }
+
+inline std::vector<int> paramsOf(Piece piece) {
+ using namespace P;
+ std::vector<int> r{VelSens, Variation, Output};
+ auto span = [&](int a, int b) { for (int i = a; i <= b; ++i) r.push_back(i); };
+ switch (piece) {
+  case Piece::Kick: span(KTune, KPan); r.push_back(GenKickStyle); r.push_back(MutateAmount); r.push_back(KickNote); break;
+  case Piece::Snare: span(STune, SPan); r.push_back(GenSnareStyle); r.push_back(MutateAmount); r.push_back(SnareNote); break;
+  case Piece::Hats: span(HTune, HChoke); r.push_back(GenHatStyle); r.push_back(MutateAmount); r.push_back(ClosedNote); r.push_back(OpenNote); break;
+ }
+ return r;
+}
+
+// The table of one plugin: its parameters in order, with the defaults of the first kit.
+struct Layout {
+ std::vector<ParamSpec> specs;        // only this plugin's parameters
+ std::vector<int> global;             // specs[i] is specs()[global[i]]
+ std::array<int, P::Count> local{};   // global -> index in specs, -1 if the plugin does not have it
+ Values defaults{};                   // every global parameter: the start state (the first kit applied)
+};
+inline const Layout& layout(Piece piece) {
+ static const std::array<Layout, numPieces> all = [] {
+  std::array<Layout, numPieces> t;
+  for (int k = 0; k < numPieces; ++k) {
+   auto& l = t[static_cast<std::size_t>(k)];
+   l.defaults = presetValues(0);
+   l.local.fill(-1);
+   for (int g : paramsOf(static_cast<Piece>(k))) {
+    ParamSpec sp = specs()[static_cast<std::size_t>(g)];
+    sp.def = l.defaults[static_cast<std::size_t>(g)];
+    l.local[static_cast<std::size_t>(g)] = static_cast<int>(l.specs.size());
+    l.specs.push_back(sp);
+    l.global.push_back(g);
+   }
+  }
+  return t;
+ }();
+ return all[static_cast<std::size_t>(piece)];
 }
 
 } // namespace inverso_abismo::forge

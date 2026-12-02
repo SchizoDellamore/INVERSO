@@ -17,7 +17,7 @@ jobs:
         InversoRelicario:INVERSO_RELICARIO InversoEnki:INVERSO_ENKI InversoClear:INVERSO_CLEAR InversoTide:INVERSO_TIDE
         InversoNeon:INVERSO_NEON InversoHalo:INVERSO_HALO InversoMaster:INVERSO_MASTER InversoKick:INVERSO_KICK
         InversoSnare:INVERSO_SNARE InversoToms:INVERSO_TOMS InversoHats:INVERSO_HATS InversoCymbals:INVERSO_CYMBALS
-        InversoOverheads:INVERSO_OVERHEADS InversoCapture:INVERSO_CAPTURE InversoForge:INVERSO_FORGE
+        InversoOverheads:INVERSO_OVERHEADS InversoCapture:INVERSO_CAPTURE InversoForgeKick:INVERSO_FORGE_KICK InversoForgeSnare:INVERSO_FORGE_SNARE InversoForgeHats:INVERSO_FORGE_HATS
     steps:
       - name: Checkout INVERSO repository
         uses: actions/checkout@v4

@@ -1,4 +1,4 @@
-#define Ver "0.23.1"
+#define Ver "0.24.0"
 #define Plugin "INVERSO ABISMO.vst3"
 #define SourcePlugin "..\build\InversoAbismo_artefacts\Release\VST3\" + Plugin
 #define SamplerPlugin "INVERSO ABISMO SAMPLER.vst3"
@@ -34,8 +34,13 @@
 #define SourceOverheads "..\build\InversoOverheads_artefacts\Release\VST3\" + OverheadsPlugin
 #define CapturePlugin "INVERSO CAPTURE.vst3"
 #define SourceCapture "..\build\InversoCapture_artefacts\Release\VST3\" + CapturePlugin
-#define ForgePlugin "INVERSO FORGE.vst3"
-#define SourceForge "..\build\InversoForge_artefacts\Release\VST3\" + ForgePlugin
+#define ForgeKickPlugin "INVERSO FORGE KICK.vst3"
+#define SourceForgeKick "..\build\InversoForgeKick_artefacts\Release\VST3\" + ForgeKickPlugin
+#define ForgeSnarePlugin "INVERSO FORGE SNARE.vst3"
+#define SourceForgeSnare "..\build\InversoForgeSnare_artefacts\Release\VST3\" + ForgeSnarePlugin
+#define ForgeHatsPlugin "INVERSO FORGE HATS.vst3"
+#define SourceForgeHats "..\build\InversoForgeHats_artefacts\Release\VST3\" + ForgeHatsPlugin
+#define OldForgePlugin "INVERSO FORGE.vst3"
 #define Cabs "..\..\IRs\INVERSO CABS"
 [Setup]
 AppId={{E14A7E1F-FB29-4908-9CAA-051298D6B3D9}
@@ -45,7 +50,7 @@ AppPublisher=Inverso Studios
 DefaultDirName={commoncf64}\VST3
 DisableDirPage=yes
 DisableProgramGroupPage=yes
-UninstallDisplayName=INVERSO ABISMO, SAMPLER, DRUMS, RELICARIO, ENKI, NEON, FORGE, CLEAR, TIDE, HALO, MASTER, as pistas de bateria, CAPTURE e FORGE (VST3)
+UninstallDisplayName=INVERSO ABISMO, SAMPLER, DRUMS, RELICARIO, ENKI, NEON, FORGE KICK, SNARE e HATS, CLEAR, TIDE, HALO, MASTER, as pistas de bateria, CAPTURE e FORGE (VST3)
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
@@ -76,7 +81,9 @@ Source: "{#SourceHats}\*"; DestDir: "{commoncf64}\VST3\{#HatsPlugin}"; Flags: ig
 Source: "{#SourceCymbals}\*"; DestDir: "{commoncf64}\VST3\{#CymbalsPlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceOverheads}\*"; DestDir: "{commoncf64}\VST3\{#OverheadsPlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceCapture}\*"; DestDir: "{commoncf64}\VST3\{#CapturePlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#SourceForge}\*"; DestDir: "{commoncf64}\VST3\{#ForgePlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceForgeKick}\*"; DestDir: "{commoncf64}\VST3\{#ForgeKickPlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceForgeSnare}\*"; DestDir: "{commoncf64}\VST3\{#ForgeSnarePlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceForgeHats}\*"; DestDir: "{commoncf64}\VST3\{#ForgeHatsPlugin}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; INVERSO CABS: the impulse responses, in their own folder (Guitar and Bass), in Documents
 Source: "{#Cabs}\*"; DestDir: "{userdocs}\INVERSO\INVERSO CABS"; Flags: ignoreversion recursesubdirs createallsubdirs
 [InstallDelete]
@@ -101,4 +108,8 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\{#HatsPlugin}"
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#CymbalsPlugin}"
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#OverheadsPlugin}"
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#CapturePlugin}"
-Type: filesandordirs; Name: "{commoncf64}\VST3\{#ForgePlugin}"
+; FORGE (0.23) became three plugins, one for each piece
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#OldForgePlugin}"
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#ForgeKickPlugin}"
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#ForgeSnarePlugin}"
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#ForgeHatsPlugin}"
